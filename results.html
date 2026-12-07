@@ -475,6 +475,18 @@ function render(data) {
     members: members.map(m => ({ name: m, avail: isAvail(dateMap[h][m]), slot: dateMap[h][m] || '' }))
   }));
 
+  // Polls that run past December: columns are in date order, so when the
+  // month goes backwards (Dec -> Jan) the dates belong to the next year.
+  let prevMonth = 0, yearBump = 0;
+  dateCounts.forEach(d => {
+    const m = d.label.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2})$/);
+    if (!m) return;
+    const mo = +m[1];
+    if (prevMonth && mo < prevMonth) yearBump++;
+    prevMonth = mo;
+    if (yearBump) d.label = `${m[1]}/${m[2]}/${String(+m[3] + yearBump).padStart(2,'0')}`;
+  });
+
   // Apply member filter + threshold — dates that pass both
   const filteredDates = dateCounts.filter(d => {
     const meetsThreshold = d.count >= threshold;
